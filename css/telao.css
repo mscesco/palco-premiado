@@ -65,7 +65,13 @@ body.cursor-oculto, body.cursor-oculto * { cursor: none !important; }
   height: var(--linha-h); display: flex; align-items: center; justify-content: center;
   font-family: var(--fonte-titulo); font-weight: 800; font-size: 7.6vh; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis; padding: 0 2vw; color: rgba(255, 255, 255, .92);
+  transition: opacity .35s ease, color .35s ease, transform .35s ease;
 }
+/* ao parar: os vizinhos somem e o ganhador acende no centro */
+.roleta-fita.parou div { opacity: .12; }
+.roleta-fita.parou div.alvo { opacity: 1; color: var(--verde-claro); transform: scale(1.08); }
+.roleta:has(.parou) .canto { animation: piscaCanto .5s ease 2; }
+@keyframes piscaCanto { 50% { border-color: #fff; transform: scale(1.15); } }
 /* cantos no formato do símbolo UniFECAF enquadrando o nome do meio */
 .canto { position: absolute; width: 5vh; height: 5vh; border: 1vh solid var(--verde-claro); top: calc(13vh - .4vh); z-index: 2; }
 .canto-a { left: 0; border-right: 0; border-bottom: 0; }

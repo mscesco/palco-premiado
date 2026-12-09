@@ -12,6 +12,7 @@
   var seqAnimando = -1;     // sorteio cuja roleta está rodando
   var seqRevelado = -1;     // sorteio cujo confete já disparou
   var rafRoleta = 0;
+  var timerParada = 0, timerRevela = 0;
 
   function mostrar(id) {
     VISTAS.forEach(function (v) { document.getElementById(v).classList.toggle('ativa', v === id); });
@@ -101,21 +102,37 @@
 
     var el = $('#roletaFita');
     el.innerHTML = fita.map(function (n) { return '<div>' + esc(PP.nomeBonito(n)) + '</div>'; }).join('');
-    var linha = el.firstElementChild.getBoundingClientRect().height;
-    var destino = (fita.length - 3) * linha;   // ganhador = índice length-2, centralizado
+    el.classList.remove('parou');
+    var alvo = el.children[fita.length - 2];
+    alvo.classList.add('alvo');
     var dur = (Number(e.config.duracao) || 6) * 1000;
+    var pausa = Math.min(1100, dur * 0.2);        // tempo parado no ganhador antes da revelação
+    var giro = dur - pausa;
     var inicio = e.palco.inicio;
 
+    // offsetTop/offsetHeight ignoram transforms (a tela entra com leve escala),
+    // então o ganhador para exatamente no centro da janela de 3 linhas
+    function posicao(p) {
+      var destino = alvo.offsetTop - alvo.offsetHeight;
+      el.style.transform = 'translateY(' + (-destino * (1 - Math.pow(1 - p, 4))) + 'px)';
+    }
     cancelAnimationFrame(rafRoleta);
+    clearTimeout(timerParada); clearTimeout(timerRevela);
     (function quadro() {
-      var p = Math.min(1, (Date.now() - inicio) / dur);
-      var suave = 1 - Math.pow(1 - p, 4);
-      el.style.transform = 'translateY(' + (-destino * suave) + 'px)';
+      var p = Math.min(1, (Date.now() - inicio) / giro);
+      posicao(p);
       if (p < 1) rafRoleta = requestAnimationFrame(quadro);
-      else { rafRoleta = 0; setTimeout(render, 120); }
     })();
+    // a parada e a revelação usam relógio próprio (não dependem da taxa de quadros)
+    timerParada = setTimeout(function () {
+      cancelAnimationFrame(rafRoleta);
+      posicao(1);
+      el.classList.add('parou');
+    }, Math.max(0, inicio + giro - Date.now()));
+    timerRevela = setTimeout(function () { rafRoleta = 0; render(); }, Math.max(0, inicio + dur - Date.now()) + 60);
   }
   function pararRoleta() {
+    clearTimeout(timerParada); clearTimeout(timerRevela);
     if (rafRoleta) cancelAnimationFrame(rafRoleta);
     rafRoleta = 0;
     seqAnimando = -1;
