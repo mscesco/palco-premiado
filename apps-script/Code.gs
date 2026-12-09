@@ -320,7 +320,8 @@ function respostas_(cf) {
 function symplaParticipantes_(evento) {
   var id = idInternoEvento_(evento);
   var brutos = symplaTodas_('/events/' + id + '/participants', {
-    page_size: 500, cancelled_filter: 'exclude', timezone: 'America/Sao_Paulo'
+    // o Sympla só aceita 'include' aqui; os cancelados são descartados logo abaixo (status != APPROVED)
+    page_size: 500, cancelled_filter: 'include', timezone: 'America/Sao_Paulo'
   }, 50);
 
   var vistos = {};
