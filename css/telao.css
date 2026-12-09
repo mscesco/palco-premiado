@@ -1,0 +1,131 @@
+/* Palco Premiado — Telão (16:9, tudo em vw/vh para escalar em qualquer projetor) */
+html, body { height: 100%; overflow: hidden; }
+body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--kv);
+  user-select: none;
+}
+body.cursor-oculto, body.cursor-oculto * { cursor: none !important; }
+.grafismo::before { opacity: .06; background-size: 15vw 15vw; }
+
+.brilho {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60vw 40vw at 50% 55%, rgba(14, 119, 204, .28), transparent 70%),
+    radial-gradient(40vw 30vw at 50% 120%, rgba(149, 222, 104, .12), transparent 70%);
+}
+
+/* ---------- topo ---------- */
+.t-topo { display: flex; align-items: center; justify-content: space-between; padding: 3.2vh 4vw 0; }
+.t-logo-evento { height: 9.5vh; width: auto; filter: drop-shadow(0 .6vh 1.6vh rgba(0, 0, 0, .35)); }
+.t-titulo {
+  font-family: var(--fonte-titulo); font-weight: 900; text-transform: uppercase;
+  font-size: 3.4vw; letter-spacing: -.01em; line-height: .9; text-align: right;
+  display: flex; flex-direction: column;
+}
+.t-titulo .destaque { color: var(--verde-claro); }
+
+/* ---------- palco ---------- */
+.t-palco { position: relative; z-index: 6; display: grid;   /* acima do confete: o nome nunca fica coberto */ place-items: center; padding: 0 5vw; min-height: 0; }
+.vista {
+  grid-area: 1 / 1; width: 100%;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  opacity: 0; visibility: hidden; transform: translateY(2vh) scale(.98);
+  transition: opacity .45s ease, transform .45s ease, visibility 0s .45s;
+}
+.vista.ativa { opacity: 1; visibility: visible; transform: none; transition: opacity .45s ease, transform .45s ease; }
+
+.t-sobretitulo {
+  margin: 0 0 1.6vh; font-family: var(--fonte-titulo); font-weight: 700;
+  text-transform: uppercase; letter-spacing: .3em; font-size: 1.5vw; color: var(--ciano);
+}
+.t-sobretitulo.verde { color: var(--verde-claro); }
+.t-premio-grande { font-size: 6.4vw; font-weight: 900; line-height: 1; max-width: 88vw; text-wrap: balance; }
+.t-premio-medio { font-size: 3vw; font-weight: 800; line-height: 1.05; max-width: 80vw; text-wrap: balance; }
+.t-chip {
+  margin: 3.4vh 0 0; padding: 1vh 1.8vw; border-radius: 999px;
+  border: .15vw solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .06);
+  font-family: var(--fonte-titulo); font-weight: 600; font-size: 1.6vw; color: var(--texto);
+}
+.t-chip:empty { display: none; }
+.t-chip-premio { background: var(--verde-claro); color: var(--azul-noite); border-color: transparent; font-weight: 800; font-size: 1.9vw; }
+
+/* ---------- roleta ---------- */
+.roleta { position: relative; width: min(86vw, 150vh); margin-top: 4vh; }
+.roleta-janela {
+  --linha-h: 13vh;
+  height: calc(var(--linha-h) * 3);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+          mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent);
+}
+.roleta-fita { will-change: transform; }
+.roleta-fita div {
+  height: var(--linha-h); display: flex; align-items: center; justify-content: center;
+  font-family: var(--fonte-titulo); font-weight: 800; font-size: 7.6vh; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; padding: 0 2vw; color: rgba(255, 255, 255, .92);
+}
+/* cantos no formato do símbolo UniFECAF enquadrando o nome do meio */
+.canto { position: absolute; width: 5vh; height: 5vh; border: 1vh solid var(--verde-claro); top: calc(13vh - .4vh); z-index: 2; }
+.canto-a { left: 0; border-right: 0; border-bottom: 0; }
+.canto-b { right: 0; top: calc(26vh - 4.6vh); border-left: 0; border-top: 0; }
+
+/* ---------- revelado ---------- */
+.t-ganhador {
+  font-size: 9vw; font-weight: 900; line-height: 1.02; white-space: nowrap;
+  max-width: 90vw; text-shadow: 0 1vh 4vh rgba(0, 0, 0, .35);
+}
+.vista.ativa .t-ganhador { animation: surge .7s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes surge { from { transform: scale(.6); opacity: 0; } }
+.t-detalhe { margin: 1.4vh 0 0; font-size: 2.6vw; color: var(--texto-suave); font-weight: 500; }
+.t-detalhe:empty { display: none; }
+.vista.ausente .t-ganhador { text-decoration: line-through; text-decoration-thickness: .5vw; opacity: .5; }
+
+/* ---------- encerrado ---------- */
+.t-ganhadores {
+  list-style: none; margin: 4vh 0 0; padding: 0; width: 100%;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(26vw, 1fr)); gap: 1.4vh 2vw; text-align: left;
+}
+.t-ganhadores li {
+  padding: 1.4vh 1.4vw; border-radius: 1vw; background: rgba(255, 255, 255, .06);
+  border-left: .4vw solid var(--verde-claro); display: flex; flex-direction: column;
+}
+.t-ganhadores strong { font-family: var(--fonte-titulo); font-size: 1.7vw; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t-ganhadores span { font-size: 1.3vw; color: var(--texto-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t-ganhadores.compacta strong { font-size: 1.35vw; }
+.t-ganhadores.compacta span { font-size: 1.05vw; }
+
+/* ---------- rodapé ---------- */
+.t-rodape {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 4vw 3vh; font-size: 1.35vw; color: var(--texto-suave); font-weight: 500;
+}
+.t-logo-rodape { height: 3vh; width: auto; opacity: .85; display: block; }
+
+/* ---------- confete ---------- */
+.confete { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }
+
+/* ---------- ajuda e avisos ---------- */
+.ajuda {
+  position: fixed; right: 2vw; bottom: 8vh; z-index: 10; width: min(420px, 90vw);
+  background: rgba(0, 33, 86, .96); border: 1px solid var(--linha); border-radius: var(--raio);
+  padding: 20px 22px; font-size: 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+}
+.ajuda h2 { font-size: 18px; margin-bottom: 12px; }
+.ajuda dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0 0 12px; }
+.ajuda dt { font-weight: 700; color: var(--verde-claro); }
+.ajuda dd { margin: 0; }
+.ajuda p { margin: 0; color: var(--texto-suave); font-size: 14px; }
+.t-aviso {
+  position: fixed; left: 50%; top: 3vh; transform: translate(-50%, -150%);
+  padding: 12px 18px; border-radius: 10px; background: var(--azul); border: 1px solid var(--rosa);
+  font-size: 16px; transition: transform .25s, visibility 0s .25s; z-index: 11; max-width: 80vw;
+  visibility: hidden;
+}
+.t-aviso.visivel { transform: translate(-50%, 0); visibility: visible; transition: transform .25s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vista, .vista.ativa { transition: none; }
+  .vista.ativa .t-ganhador { animation: none; }
+}

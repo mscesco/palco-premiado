@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Palco Premiado · Telão</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800;900&family=Roboto+Condensed:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/telao.css">
+</head>
+<body class="grafismo">
+  <div class="brilho" aria-hidden="true"></div>
+
+  <header class="t-topo">
+    <img src="assets/unifecaf-day.png" alt="UniFECAF Day" class="t-logo-evento">
+    <div class="t-titulo" aria-label="Palco Premiado">
+      <span>Palco</span><span class="destaque">Premiado</span>
+    </div>
+  </header>
+
+  <main class="t-palco" aria-live="polite">
+    <!-- espera -->
+    <section id="vEspera" class="vista">
+      <p class="t-sobretitulo">Prêmio da vez</p>
+      <h1 id="esperaPremio" class="t-premio-grande">—</h1>
+      <p id="esperaContagem" class="t-chip"></p>
+    </section>
+
+    <!-- sorteando -->
+    <section id="vSorteando" class="vista">
+      <p class="t-sobretitulo">Sorteando</p>
+      <h2 id="sorteandoPremio" class="t-premio-medio">—</h2>
+      <div class="roleta">
+        <span class="canto canto-a" aria-hidden="true"></span>
+        <span class="canto canto-b" aria-hidden="true"></span>
+        <div class="roleta-janela"><div id="roletaFita" class="roleta-fita"></div></div>
+      </div>
+    </section>
+
+    <!-- revelado -->
+    <section id="vRevelado" class="vista">
+      <p id="reveladoSobre" class="t-sobretitulo verde">Parabéns!</p>
+      <h1 id="reveladoNome" class="t-ganhador">—</h1>
+      <p id="reveladoDetalhe" class="t-detalhe"></p>
+      <p id="reveladoPremio" class="t-chip t-chip-premio"></p>
+    </section>
+
+    <!-- encerrado -->
+    <section id="vEncerrado" class="vista">
+      <p class="t-sobretitulo verde">Sorteio encerrado</p>
+      <h1 class="t-premio-medio">Parabéns aos ganhadores!</h1>
+      <ol id="listaGanhadores" class="t-ganhadores"></ol>
+    </section>
+
+    <!-- sem configuração -->
+    <section id="vInicio" class="vista">
+      <p class="t-sobretitulo">UniFECAF Day 2026</p>
+      <h1 class="t-premio-grande">Já já tem sorteio!</h1>
+      <p id="inicioDica" class="t-chip"></p>
+    </section>
+  </main>
+
+  <footer class="t-rodape">
+    <span><img src="assets/logo-unifecaf-branco.svg" alt="UniFECAF" class="t-logo-rodape"></span>
+    <span id="rodapeInfo"></span>
+  </footer>
+
+  <canvas id="confete" class="confete" aria-hidden="true"></canvas>
+
+  <div id="ajuda" class="ajuda" hidden>
+    <h2>Atalhos do telão</h2>
+    <dl>
+      <dt>Espaço</dt><dd>Sortear</dd>
+      <dt>A</dt><dd>Ausente · sortear de novo</dd>
+      <dt>Esc</dt><dd>Limpar tela (próximo prêmio ou tela final)</dd>
+      <dt>F</dt><dd>Tela cheia</dd>
+      <dt>H</dt><dd>Mostrar/ocultar esta ajuda</dd>
+    </dl>
+    <p>O painel de controle pode ficar aberto em outra janela no mesmo computador: as duas telas andam juntas.</p>
+  </div>
+  <div id="tAviso" class="t-aviso" role="alert"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/telao.js"></script>
+</body>
+</html>

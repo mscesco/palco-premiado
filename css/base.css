@@ -1,0 +1,63 @@
+/* Palco Premiado — tokens da marca UniFECAF (Manual de IDV) + KV do UniFECAF Day */
+:root {
+  /* principais */
+  --kv: #01193b;            /* fundo do KV do UniFECAF Day */
+  --azul-noite: #002156;
+  --azul: #1a3666;
+  --azul-vivo: #0e77cc;
+  --azul-royal: #0145a8;
+  /* variações (pontuais, até 30% da peça) */
+  --verde: #17a460;
+  --verde-claro: #95de68;
+  --ciano: #00b1d2;
+  --amarelo: #f2cb0a;
+  --rosa: #ff2b5f;
+  --grafite: #191919;
+  --branco: #ffffff;
+
+  --texto: #eef3fb;
+  --texto-suave: #a9b9d3;
+  --linha: rgba(255, 255, 255, .12);
+  --cartao: rgba(255, 255, 255, .055);
+  --cartao-forte: rgba(255, 255, 255, .09);
+
+  --fonte-titulo: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+  --fonte-texto: 'Roboto Condensed', 'Arial Narrow', 'Segoe UI', system-ui, sans-serif;
+
+  --raio: 14px;
+  --raio-pequeno: 9px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body {
+  background: var(--kv);
+  color: var(--texto);
+  font-family: var(--fonte-texto);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* grafismo do KV: símbolo UniFECAF repetido, inclinado e bem sutil */
+.grafismo { position: relative; isolation: isolate; }
+.grafismo::before {
+  content: '';
+  position: fixed;   /* fixo: não cria rolagem e não "anda" com a página */
+  inset: -50vmax;
+  z-index: -1;
+  background: url('../assets/grafismo.svg') 0 0 / 210px 210px repeat;
+  opacity: .045;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+
+h1, h2, h3, h4 { font-family: var(--fonte-titulo); margin: 0; line-height: 1.15; letter-spacing: -.01em; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ciano); outline-offset: 2px; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

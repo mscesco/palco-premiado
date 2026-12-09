@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Palco Premiado · Controle</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Roboto+Condensed:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/controle.css">
+</head>
+<body class="grafismo">
+  <header class="topo">
+    <div class="marca">
+      <img src="assets/logo-unifecaf-branco.svg" alt="UniFECAF" class="marca-logo">
+      <span class="marca-divisor" aria-hidden="true"></span>
+      <div class="marca-nome">
+        <strong>Palco Premiado</strong>
+        <small>UniFECAF Day 2026</small>
+      </div>
+    </div>
+    <nav class="abas" role="tablist" aria-label="Seções">
+      <button role="tab" data-aba="sorteio" aria-selected="true">Sorteio</button>
+      <button role="tab" data-aba="premios" aria-selected="false">Prêmios</button>
+      <button role="tab" data-aba="bases" aria-selected="false">Bases</button>
+      <button role="tab" data-aba="historico" aria-selected="false">Histórico</button>
+      <button role="tab" data-aba="config" aria-selected="false">Configurações</button>
+    </nav>
+    <div class="topo-acoes">
+      <span id="statusRede" class="pilula" role="status"></span>
+      <button id="abrirTelao" class="btn btn-claro" type="button">Abrir telão <span aria-hidden="true">↗</span></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ SORTEIO ============ -->
+    <section id="aba-sorteio" class="aba ativa" role="tabpanel">
+      <div class="grade-sorteio">
+        <div class="coluna">
+          <div class="cartao">
+            <h2 class="cartao-titulo">Base do sorteio</h2>
+            <select id="selBase" class="campo" aria-label="Base do sorteio"></select>
+            <p id="infoBase" class="info"></p>
+            <div class="linha-botoes">
+              <button id="btnAtualizarBase" class="btn btn-contorno" type="button">Atualizar participantes</button>
+              <span id="idadeBase" class="info pequena"></span>
+            </div>
+          </div>
+
+          <div class="cartao">
+            <div class="cartao-cabeca">
+              <h2 class="cartao-titulo">Fila de prêmios</h2>
+              <span id="totalRestante" class="selo"></span>
+            </div>
+            <ul id="filaPremios" class="fila"></ul>
+            <p class="info pequena">Clique num prêmio para sortear ele agora. Sem escolha, a fila segue a ordem.</p>
+          </div>
+        </div>
+
+        <div class="coluna">
+          <div class="cartao palco">
+            <p class="sobretitulo">Prêmio da vez</p>
+            <h2 id="palcoPremio" class="palco-premio">—</h2>
+            <div id="palcoResultado" class="palco-resultado" aria-live="polite"></div>
+            <div class="palco-botoes">
+              <button id="btnSortear" class="btn btn-sortear" type="button">Sortear <kbd>Espaço</kbd></button>
+              <button id="btnAusente" class="btn btn-alerta" type="button">Ausente · sortear de novo <kbd>A</kbd></button>
+              <button id="btnLimpar" class="btn btn-fantasma" type="button" title="Tira o ganhador do telão e mostra o próximo prêmio (ou a tela final com todos os ganhadores)">Limpar tela <kbd>Esc</kbd></button>
+              <button id="btnDesfazer" class="btn btn-fantasma" type="button">Desfazer <kbd>Z</kbd></button>
+            </div>
+          </div>
+
+          <div class="cartao">
+            <h2 class="cartao-titulo">Últimos sorteados</h2>
+            <ol id="ultimos" class="ultimos"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PRÊMIOS ============ -->
+    <section id="aba-premios" class="aba" role="tabpanel">
+      <div class="cartao">
+        <div class="cartao-cabeca">
+          <div>
+            <h2 class="cartao-titulo">Prêmios</h2>
+            <p class="info">A ordem da lista é a ordem do sorteio. As alterações são salvas na hora.</p>
+          </div>
+          <button id="btnSemearPremios" class="btn btn-contorno" type="button" hidden>Carregar os 13 prêmios do roteiro</button>
+        </div>
+        <div class="tabela-rolagem">
+          <table class="tabela">
+            <thead><tr><th>#</th><th>Prêmio</th><th>Quantidade</th><th>Sorteados</th><th>Ativo</th><th><span class="sr-only">Ações</span></th></tr></thead>
+            <tbody id="tabPremios"></tbody>
+          </table>
+        </div>
+        <form id="formPremio" class="form-linha">
+          <input id="novoPremioNome" class="campo" placeholder="Nome do prêmio (ex.: Camisa Fluxo W7M)" required>
+          <input id="novoPremioQtd" class="campo campo-numero" type="number" min="1" value="1" aria-label="Quantidade" required>
+          <button class="btn btn-primario" type="submit">Adicionar</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ BASES ============ -->
+    <section id="aba-bases" class="aba" role="tabpanel">
+      <div class="grade-bases">
+        <div class="cartao">
+          <div class="cartao-cabeca">
+            <h2 class="cartao-titulo">Bases cadastradas</h2>
+            <button id="btnNovaBase" class="btn btn-primario" type="button">Nova base</button>
+          </div>
+          <ul id="listaBases" class="lista-bases"></ul>
+        </div>
+
+        <form id="formBase" class="cartao" hidden>
+          <h2 id="formBaseTitulo" class="cartao-titulo">Nova base</h2>
+          <label class="rotulo">Nome da base
+            <input id="baseNome" class="campo" required placeholder="Ex.: Participantes UniFECAF Day">
+          </label>
+
+          <fieldset class="opcoes">
+            <legend class="rotulo">De onde vêm os nomes?</legend>
+            <label class="opcao"><input type="radio" name="baseTipo" value="sympla" checked> <span><strong>Sympla</strong><small>Busca a lista direto do evento na hora do sorteio</small></span></label>
+            <label class="opcao"><input type="radio" name="baseTipo" value="lista"> <span><strong>Lista própria</strong><small>Cole da planilha ou importe um CSV</small></span></label>
+          </fieldset>
+
+          <div id="camposSympla">
+            <label class="rotulo">Evento do Sympla
+              <div class="form-linha">
+                <input id="baseEvento" class="campo" list="eventosSympla" placeholder="Número do evento (está no link do Sympla)" inputmode="numeric">
+                <button id="btnBuscarEventos" class="btn btn-contorno" type="button">Listar eventos</button>
+              </div>
+              <datalist id="eventosSympla"></datalist>
+            </label>
+            <div class="linha-botoes">
+              <button id="btnCarregarSympla" class="btn btn-contorno" type="button">Carregar participantes</button>
+              <span id="infoSympla" class="info pequena"></span>
+            </div>
+            <div id="blocoIngressos" hidden>
+              <p class="rotulo">Tipos de ingresso que concorrem <small class="info">(nenhum marcado = todos)</small></p>
+              <div id="listaIngressos" class="checks"></div>
+            </div>
+            <label class="opcao opcao-simples"><input id="baseCheckin" type="checkbox"> <span><strong>Só quem fez check-in</strong><small>Deixe desmarcado para sortear entre todos os inscritos aprovados</small></span></label>
+          </div>
+
+          <div id="camposLista" hidden>
+            <label class="rotulo">Cole os nomes
+              <textarea id="baseTexto" class="campo" rows="8" placeholder="Um nome por linha, ou copie as colunas da planilha (Nome e Polo) e cole aqui."></textarea>
+            </label>
+            <div class="linha-botoes">
+              <label class="btn btn-contorno">Importar CSV<input id="baseArquivo" type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" hidden></label>
+              <span id="infoLista" class="info pequena"></span>
+            </div>
+          </div>
+
+          <div class="linha-botoes fim">
+            <button id="btnCancelarBase" class="btn btn-fantasma" type="button">Cancelar</button>
+            <button class="btn btn-primario" type="submit">Salvar base</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ HISTÓRICO ============ -->
+    <section id="aba-historico" class="aba" role="tabpanel">
+      <div class="cartao">
+        <div class="cartao-cabeca">
+          <h2 class="cartao-titulo">Histórico de sorteios</h2>
+          <div class="linha-botoes">
+            <select id="filtroHistorico" class="campo" aria-label="Filtrar por base"></select>
+            <button id="btnExportar" class="btn btn-contorno" type="button">Baixar CSV</button>
+          </div>
+        </div>
+        <div class="tabela-rolagem">
+          <table class="tabela">
+            <thead><tr><th>Horário</th><th>Base</th><th>Prêmio</th><th>Nome</th><th>Polo / detalhe</th><th>Status</th></tr></thead>
+            <tbody id="tabHistorico"></tbody>
+          </table>
+        </div>
+        <p class="info pequena">Mudou o status por engano? Ajuste aqui. "Cancelado" devolve o prêmio para a fila e a pessoa para a base.</p>
+      </div>
+    </section>
+
+    <!-- ============ CONFIGURAÇÕES ============ -->
+    <section id="aba-config" class="aba" role="tabpanel">
+      <div class="grade-config">
+        <form id="formConfig" class="cartao">
+          <h2 class="cartao-titulo">Conexão com a planilha</h2>
+          <p class="info">Cole aqui a URL do App da Web do Apps Script e a chave de acesso (menu <em>Palco Premiado</em> na planilha). Sem isso o site funciona em modo local, só neste navegador.</p>
+          <label class="rotulo">URL do App da Web
+            <input id="cfgUrl" class="campo" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+          </label>
+          <label class="rotulo">Chave de acesso
+            <input id="cfgChave" class="campo" type="password" autocomplete="off">
+          </label>
+          <div class="linha-botoes">
+            <button class="btn btn-primario" type="submit">Salvar e testar</button>
+            <button id="btnSincronizar" class="btn btn-contorno" type="button">Sincronizar agora</button>
+          </div>
+          <p id="infoConexao" class="info pequena"></p>
+        </form>
+
+        <div class="cartao">
+          <h2 class="cartao-titulo">Regras do sorteio</h2>
+          <label class="opcao opcao-simples"><input id="cfgAusentes" type="checkbox"> <span><strong>Ausentes voltam para a base</strong><small>Desmarcado: quem não apareceu fica fora dos próximos sorteios daquela base</small></span></label>
+          <label class="rotulo">Duração da animação no telão
+            <select id="cfgDuracao" class="campo">
+              <option value="4">4 segundos</option>
+              <option value="6">6 segundos</option>
+              <option value="8">8 segundos</option>
+              <option value="10">10 segundos</option>
+            </select>
+          </label>
+          <p class="info pequena">Cada ganhador fica fora dos próximos sorteios da mesma base. O sorteio usa a aleatoriedade criptográfica do navegador e cada resultado é registrado com horário.</p>
+        </div>
+
+        <div class="cartao">
+          <h2 class="cartao-titulo">Backup deste navegador</h2>
+          <p class="info">Para garantir no dia: baixe um backup depois de configurar tudo.</p>
+          <div class="linha-botoes">
+            <button id="btnBackup" class="btn btn-contorno" type="button">Baixar backup</button>
+            <label class="btn btn-contorno">Restaurar backup<input id="arqBackup" type="file" accept=".json,application/json" hidden></label>
+            <button id="btnZerar" class="btn btn-perigo" type="button">Apagar dados locais</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="alert" aria-live="assertive"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/controle.js"></script>
+</body>
+</html>
