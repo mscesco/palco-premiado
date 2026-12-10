@@ -15,8 +15,12 @@ global.localStorage = {
 global.window = { addEventListener() {} };
 if (!global.crypto) global.crypto = require('crypto').webcrypto;
 const chamadas = [];
+const palcos = [];   // retratos publicados para o telão remoto (respondidos na hora)
 global.fetch = (url, opt) => new Promise((ok) => {
-  chamadas.push({ corpo: JSON.parse(opt.body), responder: (j) => ok({ ok: true, json: async () => j }) });
+  const corpo = JSON.parse(opt.body);
+  const resposta = (j) => ok({ ok: true, json: async () => j });
+  if (corpo.acao === 'palcoSet') { palcos.push(corpo.retrato); resposta({ ok: true }); return; }
+  chamadas.push({ corpo, responder: resposta });
 });
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'store.js'), 'utf8'));
 const PP = window.PP;
@@ -101,6 +105,23 @@ async function main() {
   chamadas[chamadas.length - 1].responder({ ok: false, erro: 'Sem conexão' });
   await assert.rejects(lib);
   assert.strictEqual(PP.estado.sorteios.length, antes, 'histórico fica se a planilha falhar');
+
+  // telão remoto: o retrato publicado reconstrói o mesmo palco do outro lado, sem gravar lá
+  PP.escolherBase(b.id);
+  const s3 = PP.sortear();
+  await esperar();
+  const retrato = JSON.parse(palcos[palcos.length - 1]);
+  assert.strictEqual(retrato.palco.sorteioId, s3.id, 'sorteio publicado na hora');
+  assert.ok(!JSON.stringify(retrato).includes('chave'), 'retrato não leva a chave');
+  const elegAntes = PP.elegiveis(b.id).map((p) => p.id);
+  const premioAntes = PP.premioAtual() && PP.premioAtual().id;
+  const gravadoAntes = mem['palco-premiado:v1'];
+  PP.espelhar(retrato);
+  assert.strictEqual(PP.sorteio(s3.id).nome, s3.nome);
+  assert.deepStrictEqual(PP.elegiveis(b.id).map((p) => p.id), elegAntes, 'mesmos concorrentes na roleta');
+  assert.strictEqual(PP.premioAtual() && PP.premioAtual().id, premioAntes, 'mesmo prêmio da vez');
+  PP.sortear();   // ação local no telão remoto não publica nem grava
+  assert.strictEqual(mem['palco-premiado:v1'], gravadoAntes, 'telão remoto não grava neste navegador');
 
   console.log('ok: todas as regras conferidas');
   process.exit(0);   // os timers de sincronização do store ficariam esperando

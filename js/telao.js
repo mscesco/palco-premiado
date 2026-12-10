@@ -211,6 +211,8 @@
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     var fase = PP.faseVisivel();
     try {
+      // telão remoto só mostra: sortear, ausente e limpar ficam no Controle
+      if (remoto && (ev.code === 'Space' || ev.key === 'a' || ev.key === 'A' || (ev.key === 'Escape' && $('#ajuda').hidden))) return;
       if (ev.code === 'Space') {
         ev.preventDefault();
         if (fase !== 'sorteando') PP.sortear();
@@ -238,8 +240,54 @@
     if (PP.faseVisivel() === 'revelado') caber($('#reveladoNome'), 9);
   });
 
+  /* ---------------- telão remoto (telao.html?remoto) ---------------- */
+  // Outro computador: consulta o Apps Script a cada segundo e espelha o palco publicado pelo Controle.
+  // A roleta começa quando o sorteio chega aqui (usa só o relógio do servidor, não o do outro computador).
+  var remoto = /[?&]remoto\b/.test(location.search);
+  var CHAVE_REMOTO = 'palco-premiado:remoto';
+  function iniciarRemoto() {
+    // URL e chave ficam guardadas à parte: abrir o Controle aqui publicaria outro palco e brigaria com o seu
+    var cfg = {};
+    try { cfg = JSON.parse(localStorage.getItem(CHAVE_REMOTO) || '{}'); } catch (e) { /* pede de novo */ }
+    if (!cfg.apiUrl || !cfg.chave) {
+      cfg = {
+        apiUrl: (prompt('Telão remoto: cole a URL do App da Web (termina em /exec)') || '').trim(),
+        chave: (prompt('Telão remoto: cole a chave de acesso') || '').trim()
+      };
+      if (!cfg.apiUrl || !cfg.chave) { avisar('Telão remoto sem URL e chave. Recarregue a página para tentar de novo.'); return; }
+      localStorage.setItem(CHAVE_REMOTO, JSON.stringify(cfg));
+    }
+    PP.ativarRemoto(cfg);
+    var ultimoSeq = null, inicioLocal = 0, falhas = 0, parar = false;
+    (function consultar() {
+      PP.api('palco').then(function (r) {
+        falhas = 0;
+        document.body.classList.remove('sem-sinal');
+        if (!r.palco) return;
+        var retrato = JSON.parse(r.palco.retrato);
+        if (retrato.palco.seq !== ultimoSeq) {
+          ultimoSeq = retrato.palco.seq;
+          // sorteio recém-chegado roda a roleta inteira; se o telão abriu bem depois, vai direto ao ganhador
+          var passou = Math.max(0, r.agora - r.palco.recebidoEm);
+          var dur = (Number(retrato.config && retrato.config.duracao) || 6) * 1000;
+          inicioLocal = passou < dur ? Date.now() : Date.now() - passou;
+        }
+        retrato.palco.inicio = inicioLocal;
+        PP.espelhar(retrato);
+      }).catch(function (e) {
+        if (/chave/i.test(e.message)) {   // chave errada: esquece e pede de novo ao recarregar
+          localStorage.removeItem(CHAVE_REMOTO);
+          parar = true;
+          avisar('Telão remoto: chave inválida. Recarregue a página e digite de novo.');
+        }
+        if (++falhas >= 3) document.body.classList.add('sem-sinal');   // ponto discreto no rodapé
+      }).finally(function () { if (!parar) setTimeout(consultar, 1000); });
+    })();
+  }
+
   PP.ouvir(render);
   render();
+  if (remoto) iniciarRemoto();
   // relógio de segurança: garante a troca de fase mesmo sem eventos
   setInterval(function () { if (!rafRoleta) render(); }, 1000);
 })();

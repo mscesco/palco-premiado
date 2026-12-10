@@ -559,6 +559,8 @@
     if (!c || Date.now() - new Date(c.atualizadoEm).getTime() > 120000) atualizarBaseSympla(b, true);
   }, 30000);
   setInterval(function () { if (abaAtual === 'sorteio') renderSorteio(); }, 20000);
+  // telão remoto: reenvia o palco de tempos em tempos (cobre envio que falhou e cache expirado)
+  setInterval(function () { if (PP.estado.config.apiUrl) PP.republicarPalco(); }, 20000);
   window.addEventListener('online', function () { PP.sincronizar(); });
 
   var abaSalva = 'sorteio';

@@ -39,15 +39,18 @@
   var estado = carregar();
   var ouvintes = [];
   var rede = { status: 'local', msg: '', ultimo: 0, ocupado: false };
+  var remoto = false;   // telão de outro computador: só espelha o palco, nunca grava
 
   function emitir() { ouvintes.forEach(function (fn) { try { fn(estado); } catch (e) { console.error(e); } }); }
   function salvar() {
+    if (remoto) { emitir(); return; }   // o espelho do outro computador nunca sobrescreve os dados daqui
     try { localStorage.setItem(KEY, JSON.stringify(estado)); }
     catch (e) { console.error('Não foi possível salvar no navegador', e); }
     emitir();
+    publicarPalco();
   }
   window.addEventListener('storage', function (e) {
-    if (e.key !== KEY) return;
+    if (e.key !== KEY || remoto) return;
     estado = carregar();
     emitir();
   });
@@ -448,6 +451,66 @@
     });
   }
 
+  /* ---------------- telão remoto (via Apps Script) ---------------- */
+
+  /** Só o que o telão precisa para desenhar: palco, prêmios, ganhadores e até ~150 nomes para a roleta. */
+  function retratoPalco() {
+    var b = base(estado.palco.baseId);
+    var listas = {};
+    if (b) {
+      var eleg = elegiveis(b.id), passo = Math.max(1, Math.ceil(eleg.length / 150));
+      listas[b.id] = [];
+      for (var i = 0; i < eleg.length; i += passo) listas[b.id].push({ id: eleg[i].id, nome: eleg[i].nome });
+    }
+    return {
+      config: { duracao: estado.config.duracao },
+      palco: estado.palco,
+      premios: estado.premios.map(function (p) { return { id: p.id, nome: p.nome, quantidade: p.quantidade, ordem: p.ordem, ativo: p.ativo }; }),
+      bases: b ? [{ id: b.id, nome: b.nome, tipo: 'lista' }] : [],
+      listas: listas,
+      sorteios: estado.sorteios.filter(function (s) { return s.status === 'ganhador' || s.id === estado.palco.sorteioId; })
+        .map(function (s) {
+          return { id: s.id, base_id: s.base_id, premio_id: s.premio_id, premio_nome: s.premio_nome,
+            participante_id: s.participante_id, nome: s.nome, detalhe: s.detalhe, status: s.status };
+        })
+    };
+  }
+
+  // um envio por vez; se o palco mudar no meio, manda o mais novo quando o atual terminar
+  var palcoEnviado = '', palcoEnviando = false, palcoDeNovo = false;
+  function publicarPalco() {
+    if (remoto || !estado.config.apiUrl) return;
+    var r = JSON.stringify(retratoPalco());
+    if (r === palcoEnviado) return;
+    if (palcoEnviando) { palcoDeNovo = true; return; }
+    palcoEnviando = true;
+    api('palcoSet', { retrato: r }).then(function () { palcoEnviado = r; })
+      .catch(function (e) { console.warn('Telão remoto: palco não enviado', e.message); })
+      .finally(function () {
+        palcoEnviando = false;
+        if (palcoDeNovo) { palcoDeNovo = false; publicarPalco(); }
+      });
+  }
+  /** Reenvia mesmo sem mudança (o cache do Apps Script pode ter expirado ou um envio falhou). */
+  function republicarPalco() { palcoEnviado = ''; publicarPalco(); }
+
+  /** Liga o modo telão remoto: começa vazio (ignora os dados deste navegador) e nunca grava nem publica. */
+  function ativarRemoto(cfg) {
+    remoto = true;
+    estado = padrao();
+    estado.config = Object.assign(estado.config, cfg);
+    emitir();
+  }
+
+  /** Telão remoto: troca o estado em memória pelo retrato recebido, sem gravar neste navegador. */
+  function espelhar(retrato) {
+    remoto = true;
+    var cfg = estado.config;
+    estado = Object.assign(padrao(), retrato);
+    estado.config = Object.assign({}, cfg, { duracao: (retrato.config && retrato.config.duracao) || cfg.duracao });
+    emitir();
+  }
+
   /* ---------------- backup ---------------- */
 
   function exportar() { return JSON.stringify(estado, null, 2); }
@@ -484,6 +547,8 @@
     // rede
     api: api, sincronizar: sincronizar, sincronizarDepois: sincronizarDepois, puxar: puxar, atualizarSympla: atualizarSympla,
     definirConfig: definirConfig,
+    // telão remoto
+    retratoPalco: retratoPalco, republicarPalco: republicarPalco, ativarRemoto: ativarRemoto, espelhar: espelhar,
     // backup
     exportar: exportar, importar: importar, zerarLocal: zerarLocal,
     // utilidades

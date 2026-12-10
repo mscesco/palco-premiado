@@ -108,6 +108,8 @@ body.cursor-oculto, body.cursor-oculto * { cursor: none !important; }
   padding: 0 4vw 3vh; font-size: 1.35vw; color: var(--texto-suave); font-weight: 500;
 }
 .t-logo-rodape { height: 3vh; width: auto; opacity: .85; display: block; }
+/* telão remoto sem conexão: só um ponto discreto no canto, para a equipe perceber */
+.sem-sinal .t-rodape::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: #ff2b5f; opacity: .8; }
 
 /* ---------- confete ---------- */
 .confete { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }

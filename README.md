@@ -73,6 +73,22 @@ Para sortear um prêmio fora da ordem, clique nele na **Fila de prêmios**.
 - Erro de status? Corrija na aba **Histórico**. *Cancelado* devolve o prêmio à fila.
 - **Liberar todos** (aba Bases) apaga o histórico daquela base e todos voltam a concorrer.
 
+### Telão em outro computador (telão remoto)
+
+Use quando o projetor está ligado em outro computador. O Controle publica o palco no Apps Script e o telão consulta a cada segundo.
+
+1. No computador do telão, abra `telao.html?remoto` (ex.: `https://mscesco.github.io/palco-premiado/telao.html?remoto`). Na primeira vez ele pede a **URL** do App da Web e a **chave** (as mesmas das Configurações do Controle) e guarda neste navegador.
+2. Aperte **F** para tela cheia.
+3. Conduza tudo pelo Controle no seu computador. No telão remoto, Espaço, A e Esc não fazem nada.
+
+- **Deixe só um Controle aberto** com a planilha conectada: cada Controle publica o próprio palco, e dois brigariam pelo telão.
+
+- A roleta começa no telão de 1 a 3 segundos depois do Espaço, e o ganhador aparece no Controle um pouco antes do que no telão.
+- Precisa de internet nos dois computadores. Sem conexão, o telão continua na última tela e mostra um pontinho vermelho no canto inferior direito.
+- Plano B: um computador só, com o telão na tela estendida, funciona sem internet.
+
+> Depois de atualizar o `Code.gs`, publique em **Implantar › Gerenciar implantações › Editar › Nova versão** (a URL continua a mesma).
+
 ## 5. Planos B
 
 | Problema | O que acontece / o que fazer |

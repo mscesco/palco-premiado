@@ -125,6 +125,8 @@ function doPost(e) {
       salvarLista: salvarLista_,
       registrar: registrar_,
       limparSorteios: limparSorteios_,
+      palcoSet: palcoSet_,
+      palco: palco_,
       symplaEventos: function () { return { ok: true, eventos: symplaEventos_() }; },
       sympla: function (r) { return symplaParticipantes_(r.evento); }
     };
@@ -240,6 +242,25 @@ function limparSorteios_(req) {
   var resto = baseId ? ler_('Sorteios').filter(function (s) { return s.base_id !== baseId; }) : [];
   escreverTudo_('Sorteios', resto);
   return { ok: true };
+}
+
+/* ------------------------------------------------------------------ */
+/* Telão remoto: o Controle publica o palco, o telão de outro          */
+/* computador consulta a cada segundo                                  */
+/* ------------------------------------------------------------------ */
+
+/** Guarda o retrato do palco (texto JSON) com a hora do servidor em que chegou. */
+function palcoSet_(req) {
+  var retrato = String(req.retrato || '');
+  if (!retrato || retrato.length > 90000) throw new Error('Retrato do palco vazio ou grande demais.');
+  CacheService.getScriptCache().put('palco', JSON.stringify({ retrato: retrato, recebidoEm: Date.now() }), 21600);
+  return { ok: true };
+}
+
+/** Entrega o último retrato e a hora do servidor (o telão calcula há quanto tempo o sorteio começou). */
+function palco_() {
+  var c = CacheService.getScriptCache().get('palco');
+  return { ok: true, palco: c ? JSON.parse(c) : null, agora: Date.now() };
 }
 
 /* ------------------------------------------------------------------ */
