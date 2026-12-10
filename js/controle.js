@@ -26,6 +26,13 @@
   function tentar(fn) {
     try { return fn(); } catch (e) { avisar(e.message, 'erro'); }
   }
+  /** Mostra o botão "carregando" (desativado, com anel girando) até a promessa terminar. */
+  function carregando(bt, promessa) {
+    bt.disabled = true; bt.classList.add('carregando'); bt.setAttribute('aria-busy', 'true');
+    return promessa.finally(function () {
+      bt.disabled = false; bt.classList.remove('carregando'); bt.removeAttribute('aria-busy');
+    });
+  }
 
   /* ---------------- abas ---------------- */
   function abrirAba(nome) {
@@ -46,9 +53,9 @@
     else if (r.status === 'erro') { txt = 'Sem conexão' + (pend ? ' · ' + pend + ' pendente(s)' : ''); cls = 'erro'; el.title = r.msg; }
     else if (r.status === 'online') {
       txt = pend ? 'Enviando ' + pend + '…' : 'Planilha conectada';
-      cls = pend ? 'aviso' : 'ok';
+      cls = pend ? 'aviso carregando' : 'ok';
       el.title = r.ultimo ? 'Última sincronização: ' + new Date(r.ultimo).toLocaleTimeString('pt-BR') : '';
-    } else { txt = 'Conectando…'; cls = 'aviso'; el.title = ''; }
+    } else { txt = 'Conectando…'; cls = 'aviso carregando'; el.title = ''; }
     el.className = 'pilula ' + cls;
     el.textContent = txt;
   }
@@ -152,15 +159,13 @@
     if (!PP.estado.config.apiUrl) { if (!silencioso) avisar('Configure a planilha para buscar no Sympla.', 'erro'); return Promise.resolve(); }
     if (atualizando) return Promise.resolve();
     atualizando = true;
-    $('#btnAtualizarBase').disabled = true;
     $('#idadeBase').textContent = 'buscando no Sympla…';
-    return PP.atualizarSympla(b.evento).then(function (r) {
+    return carregando($('#btnAtualizarBase'), PP.atualizarSympla(b.evento).then(function (r) {
       if (!silencioso) avisar(r.participantes.length + ' participantes carregados do Sympla.', 'ok');
     }).catch(function (e) {
       avisar('Sympla: ' + e.message + ' Seguimos com a última lista carregada.', 'erro');
-    }).finally(function () {
+    })).finally(function () {
       atualizando = false;
-      $('#btnAtualizarBase').disabled = false;
       renderizar();
     });
   }
@@ -279,6 +284,7 @@
   });
 
   /* ---------------- BASES ---------------- */
+  var liberando = {};            // bases esperando a planilha confirmar o "Liberar todos"
   function renderBases() {
     var e = PP.estado;
     $('#listaBases').innerHTML = e.bases.length ? e.bases.map(function (b) {
@@ -292,7 +298,9 @@
         '<small>' + total + ' na base · ' + conc + ' concorrendo · ' + ganh + ' ganhador(es)</small></div>' +
         '<div class="base-acoes">' +
           '<button type="button" class="btn btn-fantasma" data-base-acao="editar" data-id="' + esc(b.id) + '">Editar</button>' +
-          '<button type="button" class="btn btn-fantasma" data-base-acao="liberar" data-id="' + esc(b.id) + '"' + (ganh ? '' : ' disabled') + '>Liberar todos</button>' +
+          (liberando[b.id]
+            ? '<button type="button" class="btn btn-fantasma carregando" aria-busy="true" disabled>Liberando…</button>'
+            : '<button type="button" class="btn btn-fantasma" data-base-acao="liberar" data-id="' + esc(b.id) + '"' + (ganh ? '' : ' disabled') + '>Liberar todos</button>') +
           '<button type="button" class="btn btn-fantasma perigo" data-base-acao="excluir" data-id="' + esc(b.id) + '">Excluir</button>' +
         '</div></li>';
     }).join('') : '<li class="vazio">Nenhuma base ainda. Crie a primeira com “Nova base”.</li>';
@@ -311,7 +319,9 @@
       if (editandoBase && editandoBase.id === b.id) fecharFormBase();
     } else if (acao === 'liberar') {
       if (!confirm('Liberar todos da base "' + b.nome + '"? O histórico dela será apagado e todos voltam a concorrer.')) return;
-      PP.liberarBase(b.id).then(function () { avisar('Base liberada.', 'ok'); }).catch(function (e) { avisar(e.message, 'erro'); });
+      liberando[b.id] = true; renderBases();
+      PP.liberarBase(b.id).then(function () { avisar('Base liberada.', 'ok'); }).catch(function (e) { avisar(e.message, 'erro'); })
+        .finally(function () { delete liberando[b.id]; renderBases(); });
     }
   });
 
@@ -356,33 +366,28 @@
   $('#btnCancelarBase').addEventListener('click', fecharFormBase);
 
   $('#btnBuscarEventos').addEventListener('click', function () {
-    var bt = this;
     if (!PP.estado.config.apiUrl) { avisar('Configure a planilha primeiro (aba Configurações).', 'erro'); return; }
-    bt.disabled = true; bt.textContent = 'Buscando…';
-    PP.api('symplaEventos').then(function (r) {
+    carregando(this, PP.api('symplaEventos').then(function (r) {
       $('#eventosSympla').innerHTML = r.eventos.map(function (ev) {
         return '<option value="' + esc(ev.reference_id) + '">' + esc(ev.nome) + '</option>';
       }).join('');
       avisar(r.eventos.length + ' eventos encontrados. Clique no campo para escolher.', 'ok');
       $('#baseEvento').focus();
-    }).catch(function (e) { avisar(e.message, 'erro'); })
-      .finally(function () { bt.disabled = false; bt.textContent = 'Listar eventos'; });
+    }).catch(function (e) { avisar(e.message, 'erro'); }));
   });
 
   $('#btnCarregarSympla').addEventListener('click', function () {
-    var bt = this;
     var ev = $('#baseEvento').value.trim();
     if (!ev) { avisar('Informe o número do evento.', 'erro'); return; }
     if (!PP.estado.config.apiUrl) { avisar('Configure a planilha primeiro (aba Configurações).', 'erro'); return; }
     var marcados = $$('#listaIngressos input:checked').map(function (i) { return i.value; });
-    bt.disabled = true; $('#infoSympla').textContent = 'Buscando no Sympla…';
-    PP.atualizarSympla(ev).then(function (r) {
+    $('#infoSympla').textContent = 'Buscando no Sympla…';
+    carregando(this, PP.atualizarSympla(ev).then(function (r) {
       ingressosForm = r.ingressos;
       renderIngressos(marcados);
       var ck = r.participantes.filter(function (p) { return p.checkin; }).length;
       $('#infoSympla').textContent = r.participantes.length + ' participantes aprovados · ' + ck + ' com check-in';
-    }).catch(function (e) { $('#infoSympla').textContent = ''; avisar(e.message, 'erro'); })
-      .finally(function () { bt.disabled = false; });
+    }).catch(function (e) { $('#infoSympla').textContent = ''; avisar(e.message, 'erro'); }));
   });
 
   function lerTextoLista() {
@@ -486,17 +491,17 @@
     var info = $('#infoConexao');
     if (!url) { info.textContent = 'Modo local ativado.'; renderStatus(); return; }
     info.textContent = 'Testando…';
-    PP.api('ping').then(function (r) {
+    carregando($('#formConfig [type=submit]'), PP.api('ping').then(function (r) {
       info.textContent = 'Conectado à planilha. ' + (r.token ? 'Token do Sympla configurado.' : 'Falta configurar o token do Sympla (menu Palco Premiado na planilha).');
       return PP.puxar();
     }).then(function () { avisar('Planilha conectada.', 'ok'); renderizar(true); })
-      .catch(function (e) { info.textContent = 'Falhou: ' + e.message; avisar(e.message, 'erro'); });
+      .catch(function (e) { info.textContent = 'Falhou: ' + e.message; avisar(e.message, 'erro'); }));
   });
   $('#btnSincronizar').addEventListener('click', function () {
-    PP.puxar().then(function () {
+    carregando(this, PP.puxar().then(function () {
       if (PP.rede.status === 'erro') avisar(PP.rede.msg, 'erro'); else avisar('Sincronizado.', 'ok');
       renderizar(true);
-    });
+    }));
   });
   $('#cfgAusentes').addEventListener('change', function (ev) { PP.definirConfig({ ausentesVoltam: ev.target.checked }); });
   $('#cfgDuracao').addEventListener('change', function (ev) { PP.definirConfig({ duracao: Number(ev.target.value) }); });

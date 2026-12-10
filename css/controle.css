@@ -140,6 +140,17 @@ textarea.campo { resize: vertical; font-family: var(--fonte-texto); }
 }
 .btn:active:not(:disabled) { transform: translateY(1px); }
 .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* carregando: anel girando no botão (e no selo de status) enquanto algo é processado */
+.btn.carregando::before, .pilula.carregando::before {
+  content: ''; width: 14px; height: 14px; border-radius: 50%; flex: none; background: none;
+  border: 2px solid currentColor; border-right-color: transparent;
+  animation: gira .7s linear infinite;
+}
+.pilula.carregando::before { width: 8px; height: 8px; }
+.btn.carregando:disabled { opacity: .75; cursor: progress; }
+@keyframes gira { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .carregando::before { animation-duration: 2s; } }
 .btn-primario { background: var(--azul-vivo); color: #fff; }
 .btn-primario:hover:not(:disabled) { background: #1286e3; }
 .btn-claro { background: var(--branco); color: var(--azul-noite); }

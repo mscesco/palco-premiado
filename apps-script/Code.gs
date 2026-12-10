@@ -333,13 +333,10 @@ function symplaParticipantes_(evento) {
     var status = String(p.ticket_status || p.order_status || 'APPROVED').toUpperCase();
     if (status !== 'APPROVED') return;
 
-    var polo = '', vinculo = '';
+    var polo = '';
     respostas_(p.custom_form).forEach(function (r) {
-      var nome = normaliza_(r.name);
       var valor = r.value == null ? '' : String(r.value).trim();
-      if (!valor) return;
-      if (nome.indexOf('polo') >= 0) polo = valor;
-      else if (nome.indexOf('voce e') >= 0 && /^(MANTENEDOR|COLABORADOR)$/i.test(valor)) vinculo = valor;
+      if (valor && normaliza_(r.name).indexOf('polo') >= 0) polo = valor;
     });
 
     var ingresso = String(p.ticket_name || '');
@@ -352,7 +349,6 @@ function symplaParticipantes_(evento) {
       id: p.ticket_number,
       nome: [p.first_name, p.last_name].map(function (x) { return String(x || '').trim(); }).join(' ').trim(),
       detalhe: polo,
-      vinculo: vinculo,
       ingresso: ingresso,
       checkin: !!ck.check_in
     });

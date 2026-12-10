@@ -88,4 +88,5 @@ Para sortear um prêmio fora da ordem, clique nele na **Fila de prêmios**.
 
 - **Sorteio:** `crypto.getRandomValues` (aleatoriedade criptográfica, sem viés). Cada resultado é registrado com horário na aba `Sorteios`.
 - **Privacidade:** do Sympla chegam ao navegador só o nome, o polo, o tipo de ingresso e o check-in. E-mail e telefone não saem do Apps Script. O token nunca chega ao site, e toda chamada exige a chave de acesso.
+- **Teste:** `node tests/store.test.js` confere as regras do sorteio e da sincronização (rode depois de mexer no `store.js`).
 - **Arquivos:** `js/store.js` (estado, regras e sincronização), `js/controle.js`, `js/telao.js`, `apps-script/Code.gs` (ponte com Sympla e planilha), `assets/` (logos e grafismo do KV).

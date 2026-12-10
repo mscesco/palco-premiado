@@ -256,13 +256,15 @@
   }
 
   function liberarBase(baseId) {
-    // apaga o histórico da base: todos voltam a concorrer
-    estado.sorteios = estado.sorteios.filter(function (s) { return s.base_id !== baseId; });
-    estado.pendentes = estado.pendentes.filter(function (id) { return sorteio(id); });
-    if (sorteio(estado.palco.sorteioId) === null) { estado.palco.sorteioId = ''; estado.palco.fase = 'aguardando'; }
-    salvar();
-    if (estado.config.apiUrl) return api('limparSorteios', { baseId: baseId });
-    return Promise.resolve();
+    // apaga o histórico da base: todos voltam a concorrer.
+    // Com planilha, apaga lá primeiro: se falhar, nada muda aqui (senão os ganhadores voltariam no próximo puxar).
+    var remoto = estado.config.apiUrl ? api('limparSorteios', { baseId: baseId }) : Promise.resolve();
+    return remoto.then(function () {
+      estado.sorteios = estado.sorteios.filter(function (s) { return s.base_id !== baseId; });
+      estado.pendentes = estado.pendentes.filter(function (id) { return sorteio(id); });
+      if (sorteio(estado.palco.sorteioId) === null) { estado.palco.sorteioId = ''; estado.palco.fase = 'aguardando'; }
+      salvar();
+    });
   }
 
   function marcarPendente(id) { if (estado.pendentes.indexOf(id) < 0) estado.pendentes.push(id); }
@@ -272,7 +274,7 @@
     var linhas = String(texto || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
     if (!linhas.length) return [];
     var sep = linhas[0].indexOf('\t') >= 0 ? '\t' : (linhas[0].indexOf(';') >= 0 ? ';' : (linhas[0].indexOf(',') >= 0 ? ',' : null));
-    var partir = function (l) { return sep ? l.split(sep).map(function (c) { return c.replace(/^"|"$/g, '').trim(); }) : [l]; };
+    var partir = function (l) { return sep ? partirLinha(l, sep) : [l]; };
     var cab = partir(linhas[0]).map(normaliza);
     var iNome = 0, iDet = 1, inicio = 0;
     var achaNome = cab.findIndex(function (c) { return c === 'nome' || c === 'name' || c === 'participante' || c === 'nome completo'; });
@@ -293,6 +295,19 @@
       itens.push({ id: 'l_' + hash(chave), nome: nome, detalhe: det });
     });
     return itens;
+  }
+  /** Separa uma linha de CSV respeitando aspas: "Silva, João" fica numa coluna só. */
+  function partirLinha(l, sep) {
+    var cols = [], atual = '', aspas = false;
+    for (var i = 0; i < l.length; i++) {
+      var ch = l[i];
+      if (ch === '"') {
+        if (aspas && l[i + 1] === '"') { atual += '"'; i++; } else aspas = !aspas;
+      } else if (ch === sep && !aspas) { cols.push(atual.trim()); atual = ''; }
+      else atual += ch;
+    }
+    cols.push(atual.trim());
+    return cols;
   }
   function hash(s) {
     var h = 2166136261;
@@ -342,24 +357,38 @@
     if (rede.ocupado) { sincronizarDepois(); return Promise.resolve(); }
     rede.ocupado = true;
     var passos = Promise.resolve();
+    // Cada marca de "falta enviar" só é apagada se o dado não mudou durante o envio;
+    // se mudou, continua marcado e sai no próximo envio.
+    var igual = function (a, b) { return JSON.stringify(a) === b; };
     if (estado.sujo.bases) passos = passos.then(function () {
-      return api('salvarBases', { bases: estado.bases }).then(function () { estado.sujo.bases = false; });
+      var envio = JSON.stringify(estado.bases);
+      return api('salvarBases', { bases: estado.bases }).then(function () {
+        if (igual(estado.bases, envio)) estado.sujo.bases = false;
+      });
     });
     if (estado.sujo.premios) passos = passos.then(function () {
-      return api('salvarPremios', { premios: estado.premios }).then(function () { estado.sujo.premios = false; });
+      var envio = JSON.stringify(estado.premios);
+      return api('salvarPremios', { premios: estado.premios }).then(function () {
+        if (igual(estado.premios, envio)) estado.sujo.premios = false;
+      });
     });
     estado.sujo.listas.slice().forEach(function (id) {
       passos = passos.then(function () {
-        return api('salvarLista', { baseId: id, itens: estado.listas[id] || [] }).then(function () {
-          estado.sujo.listas = estado.sujo.listas.filter(function (x) { return x !== id; });
+        var itens = estado.listas[id] || [], envio = JSON.stringify(itens);
+        return api('salvarLista', { baseId: id, itens: itens }).then(function () {
+          if (igual(estado.listas[id] || [], envio)) estado.sujo.listas = estado.sujo.listas.filter(function (x) { return x !== id; });
         });
       });
     });
-    var enviando = estado.pendentes.slice();
-    if (enviando.length) passos = passos.then(function () {
-      var regs = enviando.map(sorteio).filter(Boolean);
+    if (estado.pendentes.length) passos = passos.then(function () {
+      var regs = estado.pendentes.map(sorteio).filter(Boolean);
+      var envio = {};
+      regs.forEach(function (s) { envio[s.id] = JSON.stringify(s); });
       return api('registrar', { sorteios: regs }).then(function () {
-        estado.pendentes = estado.pendentes.filter(function (id) { return enviando.indexOf(id) < 0; });
+        estado.pendentes = estado.pendentes.filter(function (id) {
+          var s = sorteio(id);
+          return s && !igual(s, envio[id]);
+        });
       });
     });
     return passos.then(function () {
@@ -432,7 +461,6 @@
     get estado() { return estado; },
     get rede() { return rede; },
     ouvir: function (fn) { ouvintes.push(fn); },
-    salvar: salvar,
     // consultas
     base: base, premio: premio, sorteio: sorteio,
     premiosOrdenados: premiosOrdenados, premiosAtivos: premiosAtivos, premioAtual: premioAtual,
