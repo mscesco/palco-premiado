@@ -84,6 +84,28 @@ Para sortear um prêmio fora da ordem, clique nele na **Fila de prêmios**.
 
 > O telão e o controle precisam estar **no mesmo computador e no mesmo navegador**. Eles conversam pelo armazenamento local, sem internet.
 
+## Servidor próprio (VPS Hostinger)
+
+O site também roda em **https://palco.srv1186064.hstgr.cloud**, num container nginx atrás do Traefik (arquivos em [`deploy/`](deploy/)). Não usa banco: os dados continuam na planilha.
+
+**Primeira vez** (na VPS, como root):
+```bash
+git clone https://github.com/mscesco/palco-premiado.git /root/palco-premiado
+cd /root/palco-premiado
+docker compose -f deploy/docker-compose.prod.yml config --quiet && echo "compose OK"
+docker compose -f deploy/docker-compose.prod.yml up -d --build
+docker ps --filter name=palco-premiado --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'   # healthy, sem 0.0.0.0
+curl -sI https://palco.srv1186064.hstgr.cloud | head -1                                      # 200
+curl -sI http://palco.srv1186064.hstgr.cloud | head -3                                       # redireciona para https
+```
+
+**Atualizar** depois de cada push:
+```bash
+cd /root/palco-premiado && git pull && docker compose -f deploy/docker-compose.prod.yml up -d --build
+```
+
+> Cada endereço tem o próprio armazenamento no navegador. No endereço novo, cole de novo a **URL** e a **chave** em Configurações: bases, prêmios e histórico voltam da planilha.
+
 ## Como funciona por dentro
 
 - **Sorteio:** `crypto.getRandomValues` (aleatoriedade criptográfica, sem viés). Cada resultado é registrado com horário na aba `Sorteios`.

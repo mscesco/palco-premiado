@@ -55,6 +55,22 @@ async function main() {
   assert.strictEqual(PP.restantes(PP.premioAtual()), 1);
   assert.strictEqual(PP.elegiveis(b.id).length, 2);
 
+  // tipos de ingresso com "|" no nome (como vêm do Sympla): formato novo e antigo
+  PP.estado.sympla['999'] = {
+    participantes: [
+      { id: 't1', nome: 'X', ingresso: 'Ingresso Único | Colaborador', checkin: false },
+      { id: 't2', nome: 'Y', ingresso: 'Time SEDE UniFECAF', checkin: false },
+      { id: 't3', nome: 'Z', ingresso: 'Time STAFF UniFECAF', checkin: false }
+    ],
+    ingressos: [{ nome: 'Ingresso Único | Colaborador' }, { nome: 'Time SEDE UniFECAF' }, { nome: 'Time STAFF UniFECAF' }]
+  };
+  const bs = PP.salvarBase({ nome: 'S', tipo: 'sympla', evento: '999', so_checkin: 'NAO',
+    filtro_ingresso: JSON.stringify(['Ingresso Único | Colaborador', 'Time SEDE UniFECAF']) });
+  assert.deepStrictEqual(PP.participantes(bs.id).map((p) => p.id), ['t1', 't2'], 'formato novo');
+  bs.filtro_ingresso = 'Ingresso Único | Colaborador|Time SEDE UniFECAF';
+  assert.deepStrictEqual(PP.participantes(bs.id).map((p) => p.id), ['t1', 't2'], 'formato antigo já gravado');
+  PP.removerBase(bs.id);
+
   // envio para a planilha: o que muda durante o envio continua marcado
   PP.definirConfig({ apiUrl: 'https://script.google.com/x/exec', chave: 'k' });
   const envio = PP.sincronizar();

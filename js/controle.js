@@ -414,7 +414,8 @@
     if (tipo === 'sympla') {
       b.evento = $('#baseEvento').value.trim();
       if (!b.evento) { avisar('Informe o número do evento do Sympla.', 'erro'); return; }
-      b.filtro_ingresso = $$('#listaIngressos input:checked').map(function (i) { return i.value; }).join('|');
+      var tipos = $$('#listaIngressos input:checked').map(function (i) { return i.value; });
+      b.filtro_ingresso = tipos.length ? JSON.stringify(tipos) : '';
       b.so_checkin = $('#baseCheckin').checked ? 'SIM' : 'NAO';
     } else {
       b.evento = ''; b.filtro_ingresso = ''; b.so_checkin = 'NAO';

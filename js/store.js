@@ -92,8 +92,16 @@
     return estado.premios.slice().sort(function (a, b) { return (Number(a.ordem) || 0) - (Number(b.ordem) || 0); });
   }
 
+  /** Tipos de ingresso marcados na base. Gravado como lista JSON, porque os nomes do Sympla têm "|". */
   function filtrosIngresso(b) {
-    return String(b.filtro_ingresso || '').split('|').map(function (s) { return s.trim(); }).filter(Boolean);
+    var f = String(b.filtro_ingresso || '');
+    if (!f) return [];
+    if (f.charAt(0) === '[') { try { return JSON.parse(f); } catch (e) { /* cai no formato antigo */ } }
+    // formato antigo "a|b|c": o split quebrava "Ingresso Único | Colaborador"; acha os nomes conhecidos inteiros
+    var cache = estado.sympla[b.evento];
+    var achados = ((cache && cache.ingressos) || []).map(function (i) { return i.nome; })
+      .filter(function (n) { return ('|' + f + '|').indexOf('|' + n + '|') >= 0; });
+    return achados.length ? achados : f.split('|').map(function (s) { return s.trim(); }).filter(Boolean);
   }
 
   /** Todos os participantes da base, já com filtros de ingresso e check-in. */
