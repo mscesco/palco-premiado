@@ -38,8 +38,6 @@
     var b = PP.base(e.palco.baseId);
     var atual = PP.premioAtual();
 
-    renderRodape();
-
     if (fase === 'sorteando' && s) {
       if (seqAnimando !== e.palco.seq) iniciarRoleta(s);
       mostrar('vSorteando');
@@ -53,7 +51,7 @@
     }
 
     if (!e.premios.length || !b) {
-      $('#inicioDica').textContent = !e.premios.length ? 'Cadastre os prêmios no painel de controle' : 'Escolha a base no painel de controle';
+      // o telão não mostra instruções nem contagens: o público vê só o "Já já tem sorteio!"
       mostrar('vInicio');
       return;
     }
@@ -61,22 +59,9 @@
     if (!atual) { mostrarEncerrado(); return; }
 
     $('#esperaPremio').textContent = atual.nome;
-    var q = Number(atual.quantidade) || 0;
-    var n = q - PP.restantes(atual) + 1;
-    $('#esperaContagem').textContent = q > 1 ? n + ' de ' + q : '';
     mostrar('vEspera');
   }
 
-  function renderRodape() {
-    var ativos = PP.premiosAtivos();
-    var total = ativos.reduce(function (t, p) { return t + (Number(p.quantidade) || 0); }, 0);
-    var feitos = total - PP.totalRestante();
-    var b = PP.base(PP.estado.palco.baseId);
-    var partes = [];
-    if (b && PP.faseVisivel() === 'aguardando') partes.push(PP.elegiveis(b.id).length + ' concorrendo');
-    if (total) partes.push(feitos + ' de ' + total + ' prêmios sorteados');
-    $('#rodapeInfo').textContent = partes.join('  ·  ');
-  }
 
   /* ---------------- roleta ---------------- */
   function iniciarRoleta(s) {
