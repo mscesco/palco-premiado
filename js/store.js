@@ -115,9 +115,14 @@
     var cache = estado.sympla[b.evento];
     var lista = (cache && cache.participantes) || [];
     var filtros = filtrosIngresso(b);
+    var vistos = {};
     return lista.filter(function (p) {
       if (filtros.length && filtros.indexOf(p.ingresso) < 0) return false;
       if (b.so_checkin === 'SIM' && !p.checkin) return false;
+      // a mesma pessoa com dois ingressos concorre uma vez só (o Sympla traz um registro por ingresso)
+      var k = normaliza(p.nome);
+      if (vistos[k]) return false;
+      vistos[k] = true;
       return true;
     });
   }
@@ -126,14 +131,20 @@
     var fora = {};
     estado.sorteios.forEach(function (s) {
       if (s.base_id !== baseId) return;
-      if (s.status === 'ganhador' || (s.status === 'ausente' && !estado.config.ausentesVoltam)) fora[s.participante_id] = true;
+      if (s.status === 'ganhador' || (s.status === 'ausente' && !estado.config.ausentesVoltam)) {
+        fora[s.participante_id] = true;
+        fora['nome:' + normaliza(s.nome)] = true;
+      }
     });
     return fora;
   }
 
   function elegiveis(baseId) {
     var fora = idsForaDoSorteio(baseId);
-    return participantes(baseId).filter(function (p) { return !fora[p.id]; });
+    var b = base(baseId);
+    // no Sympla, quem ganhou com um ingresso não volta pelo outro ingresso
+    var porNome = b && b.tipo === 'sympla';
+    return participantes(baseId).filter(function (p) { return !fora[p.id] && !(porNome && fora['nome:' + normaliza(p.nome)]); });
   }
 
   function entregues(premioId) {

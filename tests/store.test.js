@@ -75,6 +75,22 @@ async function main() {
   assert.deepStrictEqual(PP.participantes(bs.id).map((p) => p.id), ['t1', 't2'], 'formato antigo já gravado');
   PP.removerBase(bs.id);
 
+  // só check-in + mesma pessoa com dois ingressos: concorre uma vez e não ganha de novo pelo outro ingresso
+  PP.estado.sympla['777'] = { ingressos: [], participantes: [
+    { id: 'a1', nome: 'Leo Alves', ingresso: 'T', checkin: true },
+    { id: 'a2', nome: 'leo  alves', ingresso: 'T', checkin: true },
+    { id: 'c1', nome: 'Cris', ingresso: 'T', checkin: false },
+    { id: 'c2', nome: 'Cris', ingresso: 'T', checkin: true },
+    { id: 'd1', nome: 'Dani', ingresso: 'T', checkin: false }
+  ] };
+  const bc = PP.salvarBase({ nome: 'CK', tipo: 'sympla', evento: '777', so_checkin: 'SIM', filtro_ingresso: '' });
+  assert.deepStrictEqual(PP.participantes(bc.id).map((p) => p.id), ['a1', 'c2'], 'só check-in, uma vez por pessoa');
+  PP.estado.sorteios.push({ id: 'sx', base_id: bc.id, participante_id: 'a1', nome: 'Leo Alves', status: 'ganhador' });
+  PP.estado.sympla['777'].participantes.reverse();   // outra atualização pode trazer o outro ingresso primeiro
+  assert.deepStrictEqual(PP.elegiveis(bc.id).map((p) => p.id), ['c2'], 'quem ganhou não volta pelo outro ingresso');
+  PP.estado.sorteios = PP.estado.sorteios.filter((s) => s.id !== 'sx');
+  PP.removerBase(bc.id);
+
   // envio para a planilha: o que muda durante o envio continua marcado
   PP.definirConfig({ apiUrl: 'https://script.google.com/x/exec', chave: 'k' });
   const envio = PP.sincronizar();
