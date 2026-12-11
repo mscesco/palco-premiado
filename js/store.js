@@ -38,7 +38,7 @@
 
   var estado = carregar();
   var ouvintes = [];
-  var rede = { status: 'local', msg: '', ultimo: 0, ocupado: false };
+  var rede = { status: 'local', msg: '', ultimo: 0 };
   var remoto = false;   // telão de outro computador: só espelha o palco, nunca grava
 
   function emitir() { ouvintes.forEach(function (fn) { try { fn(estado); } catch (e) { console.error(e); } }); }
@@ -269,8 +269,8 @@
   function liberarBase(baseId) {
     // apaga o histórico da base: todos voltam a concorrer.
     // Com planilha, apaga lá primeiro: se falhar, nada muda aqui (senão os ganhadores voltariam no próximo puxar).
-    var remoto = estado.config.apiUrl ? api('limparSorteios', { baseId: baseId }) : Promise.resolve();
-    return remoto.then(function () {
+    var limpo = estado.config.apiUrl ? naFila(function () { return api('limparSorteios', { baseId: baseId }); }) : Promise.resolve();
+    return limpo.then(function () {
       estado.sorteios = estado.sorteios.filter(function (s) { return s.base_id !== baseId; });
       estado.pendentes = estado.pendentes.filter(function (id) { return sorteio(id); });
       if (sorteio(estado.palco.sorteioId) === null) { estado.palco.sorteioId = ''; estado.palco.fase = 'aguardando'; }
@@ -362,11 +362,24 @@
     timerSync = setTimeout(sincronizar, 600);
   }
 
+  // Uma conversa com a planilha por vez: ler o estado enquanto um envio ainda está
+  // a caminho trazia a versão antiga e apagava a edição recém-feita (ex.: a base do Sympla).
+  var fila = Promise.resolve();
+  function naFila(fn) {
+    var p = fila.then(fn);
+    fila = p.catch(function () {});
+    return p;
+  }
+
   /** Envia o que mudou aqui (cadastros e sorteios pendentes). */
   function sincronizar() {
     if (!estado.config.apiUrl) { setRede('local'); return Promise.resolve(); }
-    if (rede.ocupado) { sincronizarDepois(); return Promise.resolve(); }
-    rede.ocupado = true;
+    // se já há um envio esperando a vez, ele leva tudo: não empilha um por timer com a rede lenta
+    if (!envioEsperando) envioEsperando = naFila(function () { envioEsperando = null; return enviar(); });
+    return envioEsperando;
+  }
+  var envioEsperando = null;
+  function enviar() {
     var passos = Promise.resolve();
     // Cada marca de "falta enviar" só é apagada se o dado não mudou durante o envio;
     // se mudou, continua marcado e sai no próximo envio.
@@ -409,13 +422,13 @@
     }).catch(function (e) {
       salvar();
       setRede('erro', e.message);
-    }).finally(function () { rede.ocupado = false; });
+    });
   }
 
   /** Traz da planilha bases, prêmios, listas e histórico (o que não estiver pendente aqui). */
   function puxar() {
     if (!estado.config.apiUrl) return Promise.resolve();
-    return sincronizar().then(function () {
+    return naFila(function () { return enviar().then(function () {
       if (rede.status === 'erro') return;
       return api('estado').then(function (r) {
         if (!estado.sujo.bases) estado.bases = r.bases || [];
@@ -439,7 +452,7 @@
         salvar();
         setRede('online');
       });
-    }).catch(function (e) { setRede('erro', e.message); });
+    }); }).catch(function (e) { setRede('erro', e.message); });
   }
 
   function atualizarSympla(evento) {

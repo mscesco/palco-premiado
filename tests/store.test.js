@@ -98,6 +98,33 @@ async function main() {
   assert.strictEqual(PP.estado.sujo.premios, false);
   assert.strictEqual(PP.estado.sujo.bases, false);
 
+  // "Sincronizar agora" com a edição da base ainda a caminho: não pode ler a planilha antes de ela gravar
+  const bsy = PP.salvarBase({ nome: 'Sympla', tipo: 'sympla', evento: '999', so_checkin: 'NAO', filtro_ingresso: '' });
+  const antigaBases = JSON.parse(JSON.stringify(PP.estado.bases));
+  const envio2 = PP.sincronizar();
+  await esperar();
+  const nBases = chamadas.length - 1;
+  assert.strictEqual(chamadas[nBases].corpo.acao, 'salvarBases');
+  bsy.filtro_ingresso = JSON.stringify(['Time SEDE UniFECAF']);   // editou de novo com o envio a caminho
+  PP.salvarBase(bsy);
+  const puxada = PP.puxar();
+  await esperar(); await esperar();
+  assert.ok(!chamadas.slice(nBases + 1).some((c) => c.corpo.acao === 'estado'), 'não lê a planilha com envio a caminho');
+  // planilha falsa: grava o que chega e só responde a leitura com o que foi gravado
+  let gravadas = null, respondidas = nBases;
+  while (true) {
+    await esperar(); await esperar();
+    if (chamadas.length <= respondidas) { await envio2; continue; }
+    const c = chamadas[respondidas++];
+    if (c.corpo.acao === 'salvarBases') gravadas = c.corpo.bases;
+    if (c.corpo.acao !== 'estado') { c.responder({ ok: true }); continue; }
+    c.responder({ ok: true, bases: gravadas, premios: PP.estado.premios, sorteios: PP.estado.sorteios, listas: PP.estado.listas });
+    break;
+  }
+  await puxada;
+  assert.deepStrictEqual(PP.filtrosIngresso(PP.base(bsy.id)), ['Time SEDE UniFECAF'], 'base volta como foi editada');
+  assert.notDeepStrictEqual(PP.estado.bases, antigaBases);
+
   // liberar todos sem conexão: nada muda aqui
   const antes = PP.estado.sorteios.length;
   const lib = PP.liberarBase(b.id);
